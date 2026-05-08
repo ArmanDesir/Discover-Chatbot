@@ -1,0 +1,293 @@
+<!-- ============================================================
+  FLOATING CHATBOT SNIPPET
+  Dependencies (add to your <head>):
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600&display=swap" rel="stylesheet" />
+============================================================ -->
+
+<style>
+  .cb-fab {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #534AB7, #1D9E75);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 20px rgba(83,74,183,0.4);
+    transition: transform 0.22s cubic-bezier(.34,1.56,.64,1), box-shadow 0.2s;
+    z-index: 9999;
+  }
+  .cb-fab:hover { transform: scale(1.1); box-shadow: 0 6px 28px rgba(83,74,183,0.5); }
+  .cb-fab:active { transform: scale(0.96); }
+  .cb-fab i {
+    color: #fff;
+    font-size: 24px;
+    position: absolute;
+    transition: transform 0.25s ease, opacity 0.2s ease;
+  }
+  .cb-fab .cb-icon-close { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+  .cb-fab.open .cb-icon-bot   { opacity: 0; transform: rotate(90deg) scale(0.5); }
+  .cb-fab.open .cb-icon-close { opacity: 1; transform: rotate(0deg) scale(1); }
+
+  .cb-badge {
+    position: absolute;
+    top: 3px; right: 3px;
+    width: 17px; height: 17px;
+    border-radius: 50%;
+    background: #E24B4A;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    font-family: 'Sora', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid #fff;
+    transition: transform 0.2s cubic-bezier(.34,1.56,.64,1), opacity 0.2s;
+  }
+  .cb-badge.hidden { transform: scale(0); opacity: 0; }
+
+  .cb-panel {
+    position: fixed;
+    bottom: 100px;
+    right: 28px;
+    width: 350px;
+    height: 490px;
+    border-radius: 20px;
+    background: #fff;
+    border: 0.5px solid rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 9998;
+    transform-origin: bottom right;
+    transform: scale(0.82) translateY(20px);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.3s cubic-bezier(.34,1.4,.64,1), opacity 0.22s ease;
+    box-shadow: 0 12px 48px rgba(0,0,0,0.15), 0 2px 8px rgba(0,0,0,0.07);
+    font-family: 'Sora', sans-serif;
+  }
+  .cb-panel.open { transform: scale(1) translateY(0); opacity: 1; pointer-events: all; }
+
+  .cb-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 13px 15px;
+    background: linear-gradient(135deg, #534AB7, #1D9E75);
+    flex-shrink: 0;
+  }
+  .cb-avatar {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .cb-avatar i { color: #fff; font-size: 19px; }
+  .cb-header-info { flex: 1; }
+  .cb-header-name { font-size: 14px; font-weight: 600; color: #fff; }
+  .cb-header-status { font-size: 11px; color: rgba(255,255,255,0.75); display: flex; align-items: center; gap: 4px; margin-top: 1px; }
+  .cb-dot { width: 6px; height: 6px; border-radius: 50%; background: #9FE1CB; animation: cb-pulse 2s infinite; }
+  @keyframes cb-pulse { 0%,100%{opacity:1} 50%{opacity:0.45} }
+  .cb-hdr-btn {
+    width: 28px; height: 28px;
+    border-radius: 8px; border: none;
+    background: rgba(255,255,255,0.18);
+    color: #fff; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    transition: background 0.15s;
+  }
+  .cb-hdr-btn:hover { background: rgba(255,255,255,0.3); }
+
+  .cb-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 13px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #f5f3f0;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0,0,0,0.1) transparent;
+  }
+  .cb-row { display: flex; gap: 7px; align-items: flex-end; }
+  .cb-row.user { flex-direction: row-reverse; }
+  .cb-msg-avatar {
+    width: 25px; height: 25px;
+    border-radius: 7px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600;
+  }
+  .cb-bot-av { background: linear-gradient(135deg,#534AB7,#1D9E75); color:#fff; }
+  .cb-user-av { background: #dce8f9; color: #185FA5; }
+  .cb-bubble {
+    max-width: 78%;
+    padding: 8px 12px;
+    border-radius: 14px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .cb-bubble-bot { background:#fff; color:#1a1a1a; border:0.5px solid rgba(0,0,0,0.08); border-bottom-left-radius:4px; }
+  .cb-bubble-user { background:#534AB7; color:#fff; border-bottom-right-radius:4px; }
+  .cb-meta { font-size:10px; color:#aaa; margin-top:3px; padding:0 3px; }
+  .cb-row.user .cb-meta { text-align:right; }
+
+  .cb-chips { display:flex; gap:5px; flex-wrap:wrap; margin-top:8px; }
+  .cb-chip {
+    font-family:'Sora',sans-serif; font-size:11px;
+    padding:4px 10px; border-radius:20px;
+    border:1px solid #534AB7; color:#534AB7;
+    background:transparent; cursor:pointer;
+    transition:background 0.15s,color 0.15s; white-space:nowrap;
+  }
+  .cb-chip:hover { background:#534AB7; color:#fff; }
+
+  .cb-typing-row { display:flex; gap:7px; align-items:center; }
+  .cb-typing-bub {
+    background:#fff; border:0.5px solid rgba(0,0,0,0.08);
+    border-radius:14px; border-bottom-left-radius:4px;
+    padding:10px 13px; display:flex; gap:4px; align-items:center;
+  }
+  .cb-d { width:5px;height:5px;border-radius:50%;background:#bbb;animation:cb-bounce 1.2s infinite; }
+  .cb-d:nth-child(2){animation-delay:.2s} .cb-d:nth-child(3){animation-delay:.4s}
+  @keyframes cb-bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+  .cb-input-area {
+    padding:10px 11px 12px;
+    background:#fff;
+    border-top:0.5px solid rgba(0,0,0,0.08);
+    flex-shrink:0;
+  }
+  .cb-input-row {
+    display:flex; align-items:center; gap:7px;
+    background:#f5f3f0;
+    border:1px solid rgba(0,0,0,0.1);
+    border-radius:12px;
+    padding:7px 10px;
+    transition:border-color 0.15s;
+  }
+  .cb-input-row:focus-within { border-color:#534AB7; }
+  #cb-input {
+    flex:1; border:none; background:transparent;
+    font-family:'Sora',sans-serif; font-size:13px; color:#1a1a1a;
+    outline:none; resize:none; max-height:80px; min-height:20px; line-height:1.45;
+  }
+  #cb-input::placeholder { color:#bbb; }
+  .cb-send {
+    width:30px; height:30px; border-radius:9px; border:none;
+    background:#534AB7; color:#fff; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; font-size:14px;
+    flex-shrink:0; transition:background 0.15s,transform 0.1s;
+  }
+  .cb-send:hover{background:#3C3489} .cb-send:active{transform:scale(0.93)}
+  .cb-send:disabled{background:#ddd;cursor:default}
+  .cb-hint{font-size:10px;color:#ccc;text-align:center;margin-top:5px;}
+
+  .cb-enter{animation:cb-slide .22s ease-out}
+  @keyframes cb-slide{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+
+  @media(max-width:420px){
+    .cb-panel{width:calc(100vw - 24px);right:12px;bottom:88px;}
+    .cb-fab{right:16px;bottom:18px;}
+  }
+</style>
+
+<!-- FAB -->
+<button class="cb-fab" id="cbFab" onclick="cbToggle()" aria-label="Open chat" aria-expanded="false">
+  <span class="cb-badge" id="cbBadge">1</span>
+  <i class="ti ti-message-chatbot cb-icon-bot"></i>
+  <i class="ti ti-x cb-icon-close"></i>
+</button>
+
+<!-- Chat Panel -->
+<div class="cb-panel" id="cbPanel" role="dialog" aria-label="Aria chat">
+  <div class="cb-header">
+    <div class="cb-avatar"><i class="ti ti-robot"></i></div>
+    <div class="cb-header-info">
+      <div class="cb-header-name">Discover Zamboanga</div>
+      <div class="cb-header-status"><span class="cb-dot"></span>Online · replies instantly</div>
+    </div>
+    <button class="cb-hdr-btn" onclick="cbToggle()" aria-label="Minimize"><i class="ti ti-minus"></i></button>
+  </div>
+
+  <div class="cb-messages" id="cbMessages">
+    <div class="cb-row">
+      <div class="cb-msg-avatar cb-bot-av"><i class="ti ti-robot" style="font-size:12px"></i></div>
+      <div>
+        <div class="cb-bubble cb-bubble-bot">
+          Hi!👋 I'm Discover Zamboanga. How can I help you today?
+          <div class="cb-chips">
+            <button class="cb-chip" onclick="cbChip(this)">Looking for something ?</button>
+            <button class="cb-chip" onclick="cbChip(this)"> Business Zamboanga</button>
+            <button class="cb-chip" onclick="cbChip(this)">Places to go</button>
+          </div>
+        </div>
+        <div class="cb-meta">now</div>
+      </div>
+    </div>
+    <div class="cb-typing-row" id="cbTyping" style="display:none">
+      <div class="cb-msg-avatar cb-bot-av"><i class="ti ti-robot" style="font-size:12px"></i></div>
+      <div class="cb-typing-bub"><div class="cb-d"></div><div class="cb-d"></div><div class="cb-d"></div></div>
+    </div>
+  </div>
+
+  <div class="cb-input-area">
+    <div class="cb-input-row">
+      <textarea id="cb-input" rows="1" placeholder="Type a message…" aria-label="Message"></textarea>
+      <button class="cb-send" id="cbSend" disabled aria-label="Send"><i class="ti ti-arrow-up"></i></button>
+    </div>
+    <div class="cb-hint">Enter to send &middot; Shift+Enter for new line</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const fab=document.getElementById('cbFab'),panel=document.getElementById('cbPanel'),
+        badge=document.getElementById('cbBadge'),msgs=document.getElementById('cbMessages'),
+        typing=document.getElementById('cbTyping'),inp=document.getElementById('cb-input'),
+        btn=document.getElementById('cbSend');
+  let open=false,ri=0;
+  const replies=[
+    "Sure! Here's what I'd suggest — let me know if you want me to go deeper.",
+    "Great question! Let me walk you through it.",
+    "Happy to help! Here's a quick overview to get you started.",
+    "Interesting — let me break that down step by step.",
+    "On it! Here's the best approach I'd recommend."
+  ];
+  window.cbToggle=function(){
+    open=!open;
+    fab.classList.toggle('open',open);
+    fab.setAttribute('aria-expanded',open);
+    panel.classList.toggle('open',open);
+    badge.classList.add('hidden');
+    if(open){setTimeout(()=>inp.focus(),300);scroll();}
+  };
+  window.cbChip=function(b){send(b.textContent);}
+  function scroll(){msgs.scrollTo({top:msgs.scrollHeight,behavior:'smooth'});}
+  function time(){return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+  function addUser(t){
+    const r=document.createElement('div');r.className='cb-row user cb-enter';
+    r.innerHTML=`<div class="cb-msg-avatar cb-user-av">ME</div><div><div class="cb-bubble cb-bubble-user">${t.replace(/</g,'&lt;')}</div><div class="cb-meta">${time()}</div></div>`;
+    msgs.insertBefore(r,typing);scroll();
+  }
+  function addBot(t){
+    const r=document.createElement('div');r.className='cb-row cb-enter';
+    r.innerHTML=`<div class="cb-msg-avatar cb-bot-av"><i class="ti ti-robot" style="font-size:12px"></i></div><div><div class="cb-bubble cb-bubble-bot">${t}</div><div class="cb-meta">${time()}</div></div>`;
+    msgs.insertBefore(r,typing);scroll();
+  }
+  function send(t){
+    if(!t.trim())return;
+    addUser(t);inp.value='';inp.style.height='auto';btn.disabled=true;
+    typing.style.display='flex';scroll();
+    setTimeout(()=>{typing.style.display='none';addBot(replies[ri++%replies.length]);},1100+Math.random()*700);
+  }
+  btn.addEventListener('click',()=>send(inp.value));
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send(inp.value);}});
+  inp.addEventListener('input',()=>{inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,80)+'px';btn.disabled=!inp.value.trim();});
+})();
+</script>
